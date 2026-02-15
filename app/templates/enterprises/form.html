@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if enterprise and enterprise.id is defined else 'New' }} Enterprise - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('enterprises.list_enterprises') }}">Enterprises</a></li>
+        <li class="breadcrumb-item active">{{ 'Edit' if enterprise and enterprise.id is defined else 'New' }}</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">{{ 'Edit' if enterprise and enterprise.id is defined else 'New' }} Enterprise</h2>
+
+<form method="POST" action="{{ url_for('enterprises.update_enterprise', enterprise_id=enterprise.id) if enterprise and enterprise.id is defined else url_for('enterprises.create_enterprise') }}">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Basic Information</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Company Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ enterprise.name if enterprise else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact_email" class="form-label">Contact Email *</label>
+                        <input type="email" class="form-control" id="contact_email" name="contact_email" value="{{ enterprise.contact_email if enterprise else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact_phone" class="form-label">Contact Phone</label>
+                        <input type="text" class="form-control" id="contact_phone" name="contact_phone" value="{{ enterprise.contact_phone if enterprise else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Address</label>
+                        <textarea class="form-control" id="address" name="address" rows="2">{{ enterprise.address if enterprise else '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Plan</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="plan" class="form-label">Plan Type</label>
+                        <select class="form-select" id="plan" name="plan">
+                            {% for p in ['basic', 'standard', 'premium'] %}
+                            <option value="{{ p }}" {% if enterprise and enterprise.plan == p %}selected{% endif %}>{{ p | title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="max_employees" class="form-label">Max Employees</label>
+                        <input type="number" class="form-control" id="max_employees" name="max_employees" value="{{ enterprise.plan_details.max_employees if enterprise and enterprise.plan_details else 50 }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="max_sessions_per_month" class="form-label">Max Sessions/Month</label>
+                        <input type="number" class="form-control" id="max_sessions_per_month" name="max_sessions_per_month" value="{{ enterprise.plan_details.max_sessions_per_month if enterprise and enterprise.plan_details else 20 }}">
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" value="{{ enterprise.plan_details.start_date if enterprise and enterprise.plan_details else '' }}">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" value="{{ enterprise.plan_details.end_date if enterprise and enterprise.plan_details else '' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mb-4">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Update' if enterprise and enterprise.id is defined else 'Create' }} Enterprise</button>
+        <a href="{{ url_for('enterprises.list_enterprises') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+</form>
+{% endblock %}

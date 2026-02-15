@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Employees - LMSPlus{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Employees</h2>
+    <a href="{{ url_for('employees.new_employee') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Employee</a>
+</div>
+
+{% if g.current_user.role == 'admin' and enterprises %}
+<form method="GET" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="enterprise_id" class="form-label">Filter by Enterprise</label>
+            <select class="form-select" id="enterprise_id" name="enterprise_id" onchange="this.form.submit()">
+                <option value="">All Enterprises</option>
+                {% for e in enterprises %}
+                <option value="{{ e.id }}" {% if request.args.get('enterprise_id') == e.id %}selected{% endif %}>{{ e.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+{% if employees %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Skills</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for e in employees %}
+            <tr>
+                <td><a href="{{ url_for('employees.view_employee', employee_id=e.id) }}">{{ e.first_name }} {{ e.last_name }}</a></td>
+                <td>{{ e.email }}</td>
+                <td>{{ e.role_title }}</td>
+                <td>{{ e.department }}</td>
+                <td>{% for s in e.skills[:3] %}<span class="badge bg-light text-dark me-1">{{ s }}</span>{% endfor %}</td>
+                <td>
+                    <a href="{{ url_for('employees.edit_employee', employee_id=e.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <a href="{{ url_for('progress.employee_report', employee_id=e.id) }}" class="btn btn-sm btn-outline-info"><i class="bi bi-graph-up"></i></a>
+                    <form method="POST" action="{{ url_for('employees.delete_employee', employee_id=e.id) }}" class="d-inline" onsubmit="return confirm('Delete this employee?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">No employees yet. <a href="{{ url_for('employees.new_employee') }}">Add your first employee</a>.</div>
+{% endif %}
+{% endblock %}

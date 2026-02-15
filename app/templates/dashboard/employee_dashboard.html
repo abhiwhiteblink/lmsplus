@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard - LMSPlus{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">My Dashboard</h2>
+
+{% if employee %}
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6 class="card-title mb-0">My Sessions</h6>
+                <h2 class="mb-0 mt-1">{{ sessions | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title mb-0">Completed</h6>
+                <h2 class="mb-0 mt-1">{{ progress_records | selectattr('completion_status', 'equalto', 'completed') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h6 class="card-title mb-0">Avg Score</h6>
+                {% set scores = progress_records | selectattr('score') | map(attribute='score') | list %}
+                <h2 class="mb-0 mt-1">{{ (scores | sum / scores | length) | round(1) if scores else 'N/A' }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h5 class="mb-0">My Sessions</h5></div>
+    <div class="card-body">
+        {% if sessions %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Title</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ s.title }}</a></td>
+                    <td>{{ s.scheduled_date }}</td>
+                    <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'scheduled' %}primary{% else %}secondary{% endif %}">{{ s.status }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No sessions assigned yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if progress_records %}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">My Progress</h5></div>
+    <div class="card-body">
+        <a href="{{ url_for('progress.employee_report', employee_id=employee.id) }}" class="btn btn-outline-primary mb-3">View Full Report</a>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Session</th><th>Attendance</th><th>Score</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for p in progress_records %}
+                <tr>
+                    <td>{{ p.session_id[:8] }}...</td>
+                    <td><span class="badge bg-{% if p.attendance == 'present' %}success{% elif p.attendance == 'late' %}warning{% else %}danger{% endif %}">{{ p.attendance }}</span></td>
+                    <td>{{ p.score if p.score is not none else '-' }}{% if p.score is not none %}/{{ p.max_score }}{% endif %}</td>
+                    <td>{{ p.completion_status }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">Your employee profile has not been linked yet. Contact your administrator.</div>
+{% endif %}
+{% endblock %}

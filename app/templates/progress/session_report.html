@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Session Report - {{ session.title }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.view_session', session_id=session.id) }}">{{ session.title }}</a></li>
+        <li class="breadcrumb-item active">Report</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">Session Report: {{ session.title }}</h2>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Participants</h6>
+                <h2>{{ progress_records | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Present</h6>
+                <h2 class="text-success">{{ progress_records | selectattr('attendance', 'equalto', 'present') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Avg Score</h6>
+                {% set scores = progress_records | selectattr('score') | map(attribute='score') | list %}
+                <h2 class="text-info">{{ (scores | sum / scores | length) | round(1) if scores else 'N/A' }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Completed</h6>
+                <h2 class="text-warning">{{ progress_records | selectattr('completion_status', 'equalto', 'completed') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if progress_records %}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">Attendee Results</h5></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Attendance</th>
+                        <th>Score</th>
+                        <th>Completion</th>
+                        <th>Feedback</th>
+                        <th>Skill Ratings</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in progress_records %}
+                {% set emp = employees_map.get(p.employee_id) %}
+                <tr>
+                    <td>
+                        {% if emp %}
+                        <a href="{{ url_for('employees.view_employee', employee_id=p.employee_id) }}">{{ emp.first_name }} {{ emp.last_name }}</a>
+                        {% else %}
+                        {{ p.employee_id[:8] }}...
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-{% if p.attendance == 'present' %}success{% elif p.attendance == 'late' %}warning{% else %}danger{% endif %}">{{ p.attendance }}</span></td>
+                    <td>{{ p.score if p.score is not none else '-' }}{% if p.score is not none %}/{{ p.max_score }}{% endif %}</td>
+                    <td><span class="badge bg-{% if p.completion_status == 'completed' %}success{% elif p.completion_status == 'in_progress' %}warning{% else %}secondary{% endif %}">{{ p.completion_status | replace('_', ' ') }}</span></td>
+                    <td>{{ p.feedback[:60] if p.feedback else '-' }}{% if p.feedback and p.feedback | length > 60 %}...{% endif %}</td>
+                    <td>
+                        {% for skill, rating in p.skill_ratings.items() %}
+                        <span class="badge bg-light text-dark">{{ skill }}: {{ rating }}/5</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">No progress records yet for this session.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - LMSPlus{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Admin Dashboard</h2>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">Enterprises</h6>
+                        <h2 class="mb-0 mt-1">{{ enterprises | length }}</h2>
+                    </div>
+                    <i class="bi bi-building" style="font-size: 2rem;"></i>
+                </div>
+                <a href="{{ url_for('enterprises.list_enterprises') }}" class="text-white-50 small">View all</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">Employees</h6>
+                        <h2 class="mb-0 mt-1">{{ employees | length }}</h2>
+                    </div>
+                    <i class="bi bi-people" style="font-size: 2rem;"></i>
+                </div>
+                <a href="{{ url_for('employees.list_employees') }}" class="text-white-50 small">View all</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">Sessions</h6>
+                        <h2 class="mb-0 mt-1">{{ sessions | length }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-event" style="font-size: 2rem;"></i>
+                </div>
+                <a href="{{ url_for('sessions.list_sessions') }}" class="text-white-50 small">View all</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-0">Progress Records</h6>
+                        <h2 class="mb-0 mt-1">{{ progress_records | length }}</h2>
+                    </div>
+                    <i class="bi bi-graph-up" style="font-size: 2rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Enterprises</h5>
+                <a href="{{ url_for('enterprises.new_enterprise') }}" class="btn btn-sm btn-primary">+ New</a>
+            </div>
+            <div class="card-body">
+                {% if enterprises %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
+                        <tbody>
+                        {% for e in enterprises[:5] %}
+                        <tr>
+                            <td><a href="{{ url_for('enterprises.view_enterprise', enterprise_id=e.id) }}">{{ e.name }}</a></td>
+                            <td><span class="badge bg-secondary">{{ e.plan }}</span></td>
+                            <td>{% if e.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No enterprises yet. <a href="{{ url_for('enterprises.new_enterprise') }}">Create one</a>.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Upcoming Sessions</h5>
+                <a href="{{ url_for('sessions.new_session') }}" class="btn btn-sm btn-primary">+ New</a>
+            </div>
+            <div class="card-body">
+                {% set upcoming = sessions | selectattr('status', 'equalto', 'scheduled') | list %}
+                {% if upcoming %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>Title</th><th>Date</th><th>Participants</th></tr></thead>
+                        <tbody>
+                        {% for s in upcoming[:5] %}
+                        <tr>
+                            <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ s.title }}</a></td>
+                            <td>{{ s.scheduled_date }}</td>
+                            <td>{{ s.assigned_employee_ids | length }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No upcoming sessions.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

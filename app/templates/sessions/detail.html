@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item active">{{ session.title }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>{{ session.title }}</h2>
+    <div>
+        {% if g.current_user.role in ['admin', 'enterprise_manager'] %}
+        <a href="{{ url_for('sessions.edit_session', session_id=session.id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
+        <a href="{{ url_for('sessions.assign_employees_page', session_id=session.id) }}" class="btn btn-outline-info"><i class="bi bi-people me-1"></i>Assign</a>
+        <a href="{{ url_for('progress.track_session', session_id=session.id) }}" class="btn btn-outline-success"><i class="bi bi-clipboard-check me-1"></i>Track Progress</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Session Details</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Enterprise</dt>
+                    <dd class="col-sm-9">{{ enterprise.name if enterprise else '-' }}</dd>
+                    <dt class="col-sm-3">Date</dt>
+                    <dd class="col-sm-9">{{ session.scheduled_date }} at {{ session.scheduled_time }}</dd>
+                    <dt class="col-sm-3">Duration</dt>
+                    <dd class="col-sm-9">{{ session.duration_minutes }} minutes</dd>
+                    <dt class="col-sm-3">Location</dt>
+                    <dd class="col-sm-9">{{ session.location or '-' }}</dd>
+                    <dt class="col-sm-3">Status</dt>
+                    <dd class="col-sm-9"><span class="badge bg-{% if session.status == 'completed' %}success{% elif session.status == 'scheduled' %}primary{% elif session.status == 'in_progress' %}warning{% else %}secondary{% endif %}">{{ session.status }}</span></dd>
+                    <dt class="col-sm-3">Topics</dt>
+                    <dd class="col-sm-9">{% for t in session.topic_tags %}<span class="badge bg-light text-dark me-1">{{ t }}</span>{% endfor %}</dd>
+                    {% if session.materials_url %}
+                    <dt class="col-sm-3">Materials</dt>
+                    <dd class="col-sm-9"><a href="{{ session.materials_url }}" target="_blank">{{ session.materials_url }}</a></dd>
+                    {% endif %}
+                </dl>
+                {% if session.description %}
+                <hr>
+                <p>{{ session.description }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Participants ({{ employees | length }}/{{ session.max_participants }})</h5></div>
+            <div class="card-body">
+                {% if employees %}
+                <ul class="list-group list-group-flush">
+                {% for e in employees %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <a href="{{ url_for('employees.view_employee', employee_id=e.id) }}">{{ e.first_name }} {{ e.last_name }}</a>
+                        {% set emp_progress = progress_records | selectattr('employee_id', 'equalto', e.id) | list %}
+                        {% if emp_progress %}
+                        <span class="badge bg-{% if emp_progress[0].attendance == 'present' %}success{% elif emp_progress[0].attendance == 'late' %}warning{% else %}danger{% endif %}">{{ emp_progress[0].attendance }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Not tracked</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">No employees assigned. <a href="{{ url_for('sessions.assign_employees_page', session_id=session.id) }}">Assign employees</a>.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if progress_records %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Progress Records</h5>
+        <a href="{{ url_for('progress.session_report', session_id=session.id) }}" class="btn btn-sm btn-outline-info">Full Report</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Employee</th><th>Attendance</th><th>Score</th><th>Completion</th></tr></thead>
+                <tbody>
+                {% for p in progress_records %}
+                {% set emp = employees | selectattr('id', 'equalto', p.employee_id) | first %}
+                <tr>
+                    <td>{{ emp.first_name if emp else '' }} {{ emp.last_name if emp else p.employee_id[:8] }}</td>
+                    <td><span class="badge bg-{% if p.attendance == 'present' %}success{% elif p.attendance == 'late' %}warning{% else %}danger{% endif %}">{{ p.attendance }}</span></td>
+                    <td>{{ p.score if p.score is not none else '-' }}{% if p.score is not none %}/{{ p.max_score }}{% endif %}</td>
+                    <td>{{ p.completion_status }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Assign Employees - {{ session.title }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.view_session', session_id=session.id) }}">{{ session.title }}</a></li>
+        <li class="breadcrumb-item active">Assign Employees</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">Assign Employees to "{{ session.title }}"</h2>
+
+<form method="POST" action="{{ url_for('sessions.assign_employees', session_id=session.id) }}">
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Select Employees ({{ session.assigned_employee_ids | length }}/{{ session.max_participants }} assigned)</h5>
+        </div>
+        <div class="card-body">
+            {% if employees %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th width="40"><input type="checkbox" id="select-all" class="form-check-input"></th>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Department</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for e in employees %}
+                    <tr>
+                        <td><input type="checkbox" name="employee_ids" value="{{ e.id }}" class="form-check-input employee-check" {% if e.id in session.assigned_employee_ids %}checked{% endif %}></td>
+                        <td>{{ e.first_name }} {{ e.last_name }}</td>
+                        <td>{{ e.role_title }}</td>
+                        <td>{{ e.department }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No employees found for this enterprise.</p>
+            {% endif %}
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Assignments</button>
+    <a href="{{ url_for('sessions.view_session', session_id=session.id) }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+</form>
+
+{% block scripts %}
+<script>
+document.getElementById('select-all')?.addEventListener('change', function() {
+    document.querySelectorAll('.employee-check').forEach(cb => cb.checked = this.checked);
+});
+</script>
+{% endblock %}
+{% endblock %}

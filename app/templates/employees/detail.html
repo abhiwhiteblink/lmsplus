@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.first_name }} {{ employee.last_name }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('employees.list_employees') }}">Employees</a></li>
+        <li class="breadcrumb-item active">{{ employee.first_name }} {{ employee.last_name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>{{ employee.first_name }} {{ employee.last_name }}</h2>
+    <div>
+        {% if g.current_user.role in ['admin', 'enterprise_manager'] %}
+        <a href="{{ url_for('employees.edit_employee', employee_id=employee.id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
+        {% endif %}
+        <a href="{{ url_for('progress.employee_report', employee_id=employee.id) }}" class="btn btn-outline-info"><i class="bi bi-graph-up me-1"></i>Progress Report</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Profile</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8">{{ employee.email }}</dd>
+                    <dt class="col-sm-4">Role</dt>
+                    <dd class="col-sm-8">{{ employee.role_title or '-' }}</dd>
+                    <dt class="col-sm-4">Department</dt>
+                    <dd class="col-sm-8">{{ employee.department or '-' }}</dd>
+                    <dt class="col-sm-4">Enterprise</dt>
+                    <dd class="col-sm-8">{{ enterprise.name if enterprise else '-' }}</dd>
+                    <dt class="col-sm-4">Skills</dt>
+                    <dd class="col-sm-8">{% for s in employee.skills %}<span class="badge bg-light text-dark me-1">{{ s }}</span>{% endfor %}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Progress Summary</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-6">Total Sessions</dt>
+                    <dd class="col-sm-6">{{ progress_records | length }}</dd>
+                    <dt class="col-sm-6">Completed</dt>
+                    <dd class="col-sm-6">{{ progress_records | selectattr('completion_status', 'equalto', 'completed') | list | length }}</dd>
+                    <dt class="col-sm-6">Attendance Rate</dt>
+                    <dd class="col-sm-6">
+                        {% set present = progress_records | selectattr('attendance', 'equalto', 'present') | list | length %}
+                        {{ ((present / progress_records | length) * 100) | round(0) if progress_records else 0 }}%
+                    </dd>
+                    {% set scores = progress_records | selectattr('score') | map(attribute='score') | list %}
+                    <dt class="col-sm-6">Avg Score</dt>
+                    <dd class="col-sm-6">{{ (scores | sum / scores | length) | round(1) if scores else 'N/A' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if progress_records %}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">Session History</h5></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Attendance</th><th>Score</th><th>Completion</th><th>Feedback</th></tr></thead>
+                <tbody>
+                {% for p in progress_records %}
+                <tr>
+                    <td>{{ p.recorded_at[:10] if p.recorded_at else '-' }}</td>
+                    <td><span class="badge bg-{% if p.attendance == 'present' %}success{% elif p.attendance == 'late' %}warning{% else %}danger{% endif %}">{{ p.attendance }}</span></td>
+                    <td>{{ p.score if p.score is not none else '-' }}{% if p.score is not none %}/{{ p.max_score }}{% endif %}</td>
+                    <td>{{ p.completion_status }}</td>
+                    <td>{{ p.feedback[:50] if p.feedback else '-' }}{% if p.feedback and p.feedback | length > 50 %}...{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

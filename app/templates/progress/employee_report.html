@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Progress Report - {{ employee.first_name }} {{ employee.last_name }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('employees.list_employees') }}">Employees</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('employees.view_employee', employee_id=employee.id) }}">{{ employee.first_name }} {{ employee.last_name }}</a></li>
+        <li class="breadcrumb-item active">Progress Report</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">Progress Report: {{ employee.first_name }} {{ employee.last_name }}</h2>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Total Sessions</h6>
+                <h2>{{ progress_records | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Completed</h6>
+                <h2 class="text-success">{{ progress_records | selectattr('completion_status', 'equalto', 'completed') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Attendance Rate</h6>
+                {% set present = progress_records | selectattr('attendance', 'equalto', 'present') | list | length %}
+                <h2 class="text-info">{{ ((present / progress_records | length) * 100) | round(0) if progress_records else 0 }}%</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Avg Score</h6>
+                {% set scores = progress_records | selectattr('score') | map(attribute='score') | list %}
+                <h2 class="text-warning">{{ (scores | sum / scores | length) | round(1) if scores else 'N/A' }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if skill_progression %}
+<div class="card mb-4">
+    <div class="card-header"><h5 class="mb-0">Skill Progression</h5></div>
+    <div class="card-body">
+        {% for skill_name, entries in skill_progression.items() %}
+        <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong>{{ skill_name }}</strong>
+                <span class="text-muted">Latest: {{ entries[-1].rating }}/5</span>
+            </div>
+            <div class="progress" style="height: 25px;">
+                <div class="progress-bar bg-{% if entries[-1].rating >= 4 %}success{% elif entries[-1].rating >= 3 %}info{% elif entries[-1].rating >= 2 %}warning{% else %}danger{% endif %}"
+                     style="width: {{ (entries[-1].rating / 5) * 100 }}%">
+                    {{ entries[-1].rating }}/5
+                </div>
+            </div>
+            {% if entries | length > 1 %}
+            <small class="text-muted">History: {% for e in entries %}{{ e.rating }}{% if not loop.last %} → {% endif %}{% endfor %}</small>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if progress_records %}
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">Session History</h5></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Session</th>
+                        <th>Date</th>
+                        <th>Attendance</th>
+                        <th>Score</th>
+                        <th>Completion</th>
+                        <th>Feedback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in progress_records %}
+                {% set sess = sessions_map.get(p.session_id) %}
+                <tr>
+                    <td>
+                        {% if sess %}
+                        <a href="{{ url_for('sessions.view_session', session_id=p.session_id) }}">{{ sess.title }}</a>
+                        {% else %}
+                        {{ p.session_id[:8] }}...
+                        {% endif %}
+                    </td>
+                    <td>{{ p.recorded_at[:10] if p.recorded_at else '-' }}</td>
+                    <td><span class="badge bg-{% if p.attendance == 'present' %}success{% elif p.attendance == 'late' %}warning{% else %}danger{% endif %}">{{ p.attendance }}</span></td>
+                    <td>{{ p.score if p.score is not none else '-' }}{% if p.score is not none %}/{{ p.max_score }}{% endif %}</td>
+                    <td><span class="badge bg-{% if p.completion_status == 'completed' %}success{% elif p.completion_status == 'in_progress' %}warning{% else %}secondary{% endif %}">{{ p.completion_status | replace('_', ' ') }}</span></td>
+                    <td>{{ p.feedback[:80] if p.feedback else '-' }}{% if p.feedback and p.feedback | length > 80 %}...{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">No progress records yet for this employee.</div>
+{% endif %}
+{% endblock %}

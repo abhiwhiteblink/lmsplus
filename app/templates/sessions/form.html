@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if session and session.id is defined else 'New' }} Session - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item active">{{ 'Edit' if session and session.id is defined else 'New' }}</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">{{ 'Edit' if session and session.id is defined else 'New' }} Session</h2>
+
+<form method="POST" action="{{ url_for('sessions.update_session', session_id=session.id) if session and session.id is defined else url_for('sessions.create_session') }}">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Session Information</h5></div>
+                <div class="card-body">
+                    {% if g.current_user.role == 'admin' %}
+                    <div class="mb-3">
+                        <label for="enterprise_id" class="form-label">Enterprise *</label>
+                        <select class="form-select" id="enterprise_id" name="enterprise_id" required>
+                            <option value="">Select Enterprise</option>
+                            {% for e in enterprises %}
+                            <option value="{{ e.id }}" {% if session and session.enterprise_id == e.id %}selected{% endif %}>{{ e.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title *</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ session.title if session else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ session.description if session else '' }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="topic_tags" class="form-label">Topics (comma-separated)</label>
+                        <input type="text" class="form-control" id="topic_tags" name="topic_tags" value="{{ session.topic_tags | join(', ') if session and session.topic_tags else '' }}" placeholder="python, ai, fine-tuning">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Schedule</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="scheduled_date" class="form-label">Date *</label>
+                        <input type="date" class="form-control" id="scheduled_date" name="scheduled_date" value="{{ session.scheduled_date if session else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="scheduled_time" class="form-label">Time</label>
+                        <input type="time" class="form-control" id="scheduled_time" name="scheduled_time" value="{{ session.scheduled_time if session else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="duration_minutes" class="form-label">Duration (minutes)</label>
+                        <input type="number" class="form-control" id="duration_minutes" name="duration_minutes" value="{{ session.duration_minutes if session else 90 }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" class="form-control" id="location" name="location" value="{{ session.location if session else '' }}" placeholder="Zoom, Teams, In-person">
+                    </div>
+                    <div class="mb-3">
+                        <label for="max_participants" class="form-label">Max Participants</label>
+                        <input type="number" class="form-control" id="max_participants" name="max_participants" value="{{ session.max_participants if session else 15 }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="materials_url" class="form-label">Materials URL</label>
+                        <input type="url" class="form-control" id="materials_url" name="materials_url" value="{{ session.materials_url if session else '' }}">
+                    </div>
+                    {% if session and session.id is defined %}
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            {% for st in ['scheduled', 'in_progress', 'completed', 'cancelled'] %}
+                            <option value="{{ st }}" {% if session.status == st %}selected{% endif %}>{{ st | replace('_', ' ') | title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mb-4">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Update' if session and session.id is defined else 'Create' }} Session</button>
+        <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+</form>
+{% endblock %}

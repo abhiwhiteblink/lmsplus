@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Sessions - LMSPlus{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Sessions</h2>
+    {% if g.current_user.role in ['admin', 'enterprise_manager'] %}
+    <a href="{{ url_for('sessions.new_session') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Session</a>
+    {% endif %}
+</div>
+
+{% if g.current_user.role == 'admin' and enterprises %}
+<form method="GET" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="enterprise_id" class="form-label">Filter by Enterprise</label>
+            <select class="form-select" id="enterprise_id" name="enterprise_id" onchange="this.form.submit()">
+                <option value="">All Enterprises</option>
+                {% for e in enterprises %}
+                <option value="{{ e.id }}" {% if request.args.get('enterprise_id') == e.id %}selected{% endif %}>{{ e.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+{% if sessions %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Duration</th>
+                <th>Participants</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for s in sessions %}
+            <tr>
+                <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ s.title }}</a></td>
+                <td>{{ s.scheduled_date }}</td>
+                <td>{{ s.scheduled_time }}</td>
+                <td>{{ s.duration_minutes }} min</td>
+                <td>{{ s.assigned_employee_ids | length }}/{{ s.max_participants }}</td>
+                <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'scheduled' %}primary{% elif s.status == 'in_progress' %}warning{% elif s.status == 'cancelled' %}danger{% else %}secondary{% endif %}">{{ s.status }}</span></td>
+                <td>
+                    {% if g.current_user.role in ['admin', 'enterprise_manager'] %}
+                    <a href="{{ url_for('sessions.edit_session', session_id=s.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <a href="{{ url_for('sessions.assign_employees_page', session_id=s.id) }}" class="btn btn-sm btn-outline-info"><i class="bi bi-people"></i></a>
+                    <a href="{{ url_for('progress.track_session', session_id=s.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-clipboard-check"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">No sessions yet.{% if g.current_user.role in ['admin', 'enterprise_manager'] %} <a href="{{ url_for('sessions.new_session') }}">Create your first session</a>.{% endif %}</div>
+{% endif %}
+{% endblock %}

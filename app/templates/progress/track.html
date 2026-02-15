@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Track Progress - {{ session.title }} - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.list_sessions') }}">Sessions</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('sessions.view_session', session_id=session.id) }}">{{ session.title }}</a></li>
+        <li class="breadcrumb-item active">Track Progress</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">Track Progress: {{ session.title }}</h2>
+
+{% if employees %}
+<form method="POST" action="{{ url_for('progress.save_session_progress', session_id=session.id) }}">
+    {% for emp in employees %}
+    {% set existing = progress_map.get(emp.id, {}) %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">{{ emp.first_name }} {{ emp.last_name }} <small class="text-muted">- {{ emp.role_title }}</small></h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Attendance</label>
+                    <select class="form-select" name="attendance_{{ emp.id }}">
+                        {% for a in ['present', 'absent', 'late', 'excused'] %}
+                        <option value="{{ a }}" {% if existing.get('attendance') == a %}selected{% endif %}>{{ a | title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Score</label>
+                    <input type="number" class="form-control" name="score_{{ emp.id }}" value="{{ existing.get('score', '') if existing.get('score') is not none else '' }}" min="0" max="100">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Max Score</label>
+                    <input type="number" class="form-control" name="max_score_{{ emp.id }}" value="{{ existing.get('max_score', 100) }}" min="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Completion</label>
+                    <select class="form-select" name="completion_status_{{ emp.id }}">
+                        {% for c in ['not_started', 'in_progress', 'completed'] %}
+                        <option value="{{ c }}" {% if existing.get('completion_status') == c %}selected{% endif %}>{{ c | replace('_', ' ') | title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-6">
+                    <label class="form-label">Feedback</label>
+                    <textarea class="form-control" name="feedback_{{ emp.id }}" rows="2">{{ existing.get('feedback', '') }}</textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Notes (internal)</label>
+                    <textarea class="form-control" name="notes_{{ emp.id }}" rows="2">{{ existing.get('notes', '') }}</textarea>
+                </div>
+            </div>
+            <div class="mt-3">
+                <label class="form-label">Skill Ratings (1-5)</label>
+                <div class="row g-2" id="skills-{{ emp.id }}">
+                    {% set existing_skills = existing.get('skill_ratings', {}) %}
+                    {% for skill in emp.skills %}
+                    <div class="col-md-3">
+                        <div class="input-group input-group-sm">
+                            <input type="hidden" name="skill_name_{{ emp.id }}" value="{{ skill }}">
+                            <span class="input-group-text">{{ skill }}</span>
+                            <input type="number" class="form-control" name="skill_rating_{{ emp.id }}" value="{{ existing_skills.get(skill, '') }}" min="1" max="5" placeholder="1-5">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg me-1"></i>Save All Progress</button>
+    <a href="{{ url_for('sessions.view_session', session_id=session.id) }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+</form>
+{% else %}
+<div class="alert alert-info">No employees assigned to this session. <a href="{{ url_for('sessions.assign_employees_page', session_id=session.id) }}">Assign employees first</a>.</div>
+{% endif %}
+{% endblock %}

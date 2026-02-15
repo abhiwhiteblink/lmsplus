@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if employee and employee.id is defined else 'New' }} Employee - LMSPlus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('employees.list_employees') }}">Employees</a></li>
+        <li class="breadcrumb-item active">{{ 'Edit' if employee and employee.id is defined else 'New' }}</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4">{{ 'Edit' if employee and employee.id is defined else 'New' }} Employee</h2>
+
+<form method="POST" action="{{ url_for('employees.update_employee', employee_id=employee.id) if employee and employee.id is defined else url_for('employees.create_employee') }}">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Personal Information</h5></div>
+                <div class="card-body">
+                    {% if g.current_user.role == 'admin' %}
+                    <div class="mb-3">
+                        <label for="enterprise_id" class="form-label">Enterprise *</label>
+                        <select class="form-select" id="enterprise_id" name="enterprise_id" required>
+                            <option value="">Select Enterprise</option>
+                            {% for e in enterprises %}
+                            <option value="{{ e.id }}" {% if employee and employee.enterprise_id == e.id %}selected{% endif %}>{{ e.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="first_name" class="form-label">First Name *</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" value="{{ employee.first_name if employee else '' }}" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="last_name" class="form-label">Last Name *</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" value="{{ employee.last_name if employee else '' }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ employee.email if employee else '' }}" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Role & Skills</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="role_title" class="form-label">Role Title</label>
+                        <input type="text" class="form-control" id="role_title" name="role_title" value="{{ employee.role_title if employee else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="department" class="form-label">Department</label>
+                        <input type="text" class="form-control" id="department" name="department" value="{{ employee.department if employee else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="skills" class="form-label">Skills (comma-separated)</label>
+                        <input type="text" class="form-control" id="skills" name="skills" value="{{ employee.skills | join(', ') if employee and employee.skills else '' }}" placeholder="python, aws, docker">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mb-4">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Update' if employee and employee.id is defined else 'Create' }} Employee</button>
+        <a href="{{ url_for('employees.list_employees') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+</form>
+{% endblock %}
